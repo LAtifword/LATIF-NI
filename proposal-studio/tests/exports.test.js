@@ -65,3 +65,14 @@ test('maximum-length copy paginates',async()=>{
   const zip = unzipSync(await createKit({...sample,...updated},assets));
   assert.equal((await PDFDocument.load(zip['Proposal.pdf'])).getPageCount(),2);
 });
+
+test('LMF embeds the complete viewer and has no dependent PDF or external assets',()=>{
+  const html = renderExperience({...sample,experience_url:'https://example.com/hosted'},
+    assets,{standalone:true});
+  assert.match(html,/<meta name="latif-format" content="lmf\/1">/);
+  assert.match(html,/360° walkthrough/);
+  assert.match(html,/Animated branding/);
+  assert.ok(html.includes(assets.renderer));
+  assert.ok(html.includes(assets.scene));
+  assert.doesNotMatch(html,/<script[^>]+src=|<link[^>]+href=|href="Proposal\.pdf"|https:\/\/example\.com\/hosted/);
+});

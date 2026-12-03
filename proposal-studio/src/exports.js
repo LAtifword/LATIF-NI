@@ -5,14 +5,18 @@ import { parseProject, projectJSON, tableLayout } from './project.js';
 const escape = value => String(value).replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
 
-export function renderExperience(project, assets, preview = false) {
+export function renderExperience(project, assets, { preview = false, standalone = false } = {}) {
   const {experience_url, format, version, ...content} = parseProject(project);
   content.tables = tableLayout(content);
   const replacements = Object.fromEntries(Object.entries(content).map(([key,value]) =>
     [key.toUpperCase(), escape(value)]));
   replacements.PROJECT = JSON.stringify(content).replace(/</g,'\\u003c');
   replacements.SCRIPT = assets.renderer + '\n' + assets.scene;
-  replacements.PREVIEW = preview ? 'hidden' : '';
+  replacements.PDF_LINK = preview || standalone ? '' :
+    '<a class="pdf" href="Proposal.pdf" download>↓ &nbsp; Download PDF</a>';
+  replacements.FORMAT_METADATA = standalone ? '<meta name="latif-format" content="lmf/1">' : '';
+  replacements.WEBGL_FALLBACK = standalone ? 'The proposal details are available below.' :
+    'Review the proposal details and floor plan in the PDF.';
   return assets.template.replace(/\[\[([A-Z_]+)\]\]/g, (_, name) => replacements[name] ?? '');
 }
 

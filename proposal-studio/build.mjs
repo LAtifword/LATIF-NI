@@ -26,6 +26,7 @@ for (const file of ['index.html','studio.html','venue-preview.jpg']) {
 }
 const experience = renderExperience(assets.sample,assets);
 await writeFile(new URL('experience.html',dest),experience);
+await writeFile(new URL('Afterlight.lmf.html',dest),renderExperience(assets.sample,assets,{standalone:true}));
 await writeFile(new URL('Proposal.pdf',dest),await renderPdf(assets.sample,experience));
 
 const licenses = [

@@ -187,6 +187,7 @@ public final class MainActivity extends Activity {
             String name = message.getString("name");
             boolean matches = switch (type) {
                 case "application/json" -> name.matches("[A-Za-z0-9-]{1,60}\\.venueproj");
+                case "text/html" -> name.matches("[A-Za-z0-9-]{1,60}\\.lmf\\.html");
                 case "application/zip" -> name.matches("[A-Za-z0-9-]{1,70}\\.zip");
                 default -> false;
             };
