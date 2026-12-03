@@ -53,3 +53,11 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+      - name: Verify live Proposal Studio routes
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for route in '' studio.html studio.js experience.html; do
+            curl --fail --silent --show-error --location --retry 6 --retry-all-errors --retry-delay 3               "${PAGE_URL%/}/proposal/$route" -o "$RUNNER_TEMP/proposal-surface"
+            test -s "$RUNNER_TEMP/proposal-surface"
+          done

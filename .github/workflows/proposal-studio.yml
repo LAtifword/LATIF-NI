@@ -54,3 +54,42 @@ jobs:
             proposal-studio/android/app/build/outputs/apk/debug/app-debug.apk
             proposal-studio/android/app/build/outputs/apk/release/app-release-unsigned.apk
             proposal-studio/android/app/build/outputs/bundle/release/app-release.aab
+
+  android-smoke:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: latif-proposal-studio-builds
+          path: apk-artifacts
+      - name: Enable hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Start emulator and test offline export
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/latif-avd
+        run: |
+          sdk_tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$sdk_tools/sdkmanager" 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          "$sdk_tools/avdmanager" create avd --force --name latif_ci \
+            --package 'system-images;android-35;google_apis;x86_64' --device 'pixel_2' <<< 'no'
+          "$ANDROID_HOME/emulator/emulator" -avd latif_ci -no-window -no-boot-anim -no-audio \
+            -no-snapshot -no-metrics -gpu swiftshader_indirect > "$RUNNER_TEMP/latif-emulator.log" 2>&1 &
+          timeout 210 adb wait-for-device
+          until [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; do sleep 5; done
+          apk="$(find apk-artifacts -name app-debug.apk -print -quit)"
+          adb install "$apk"
+          python3 proposal-studio/tests/android_smoke.py
+      - name: Collect emulator diagnostics
+        if: failure()
+        run: |
+          tail -80 "$RUNNER_TEMP/latif-emulator.log" || true
+          adb logcat -d -t 200 || true
