@@ -22,7 +22,7 @@ def wait_until(action, timeout=90):
     while time.monotonic() < until:
         try:
             result = action()
-            if result:
+            if isinstance(result, ET.Element) or result:
                 return result
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError):
             pass
