@@ -1,5 +1,6 @@
 package com.latif.proposalstudio;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
@@ -56,6 +57,8 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> incomingFile;
     private boolean pendingSave;
 
+    // JavaScript is required for the packaged dashboard. LocalSite rejects remote content.
+    @SuppressLint("SetJavaScriptEnabled")
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -93,13 +96,9 @@ public final class MainActivity extends Activity {
     }
 
     private WindowInsets applyInsets(View target, WindowInsets insets) {
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            var area = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-            target.setPadding(area.left, area.top, area.right, area.bottom);
-        } else {
-            target.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-        }
+        var area = insets.getInsets(WindowInsets.Type.systemBars() |
+            WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+        target.setPadding(area.left, area.top, area.right, area.bottom);
         return insets;
     }
 
