@@ -155,8 +155,8 @@ byId('save').onclick = () => run(byId('save'),async () => {
 byId('download-lmf').onclick = () => run(byId('download-lmf'),async () => {
   const project = current();
   if (!project) return;
-  const document = renderExperience(project,assets,{standalone:true});
-  await download(document,fileStem(project.title)+'.lmf.html','text/html');
+  const html = renderExperience(project,assets,{standalone:true});
+  await download(html,fileStem(project.title)+'.lmf.html','text/html');
   announce('LMF document ready to save.');
 });
 

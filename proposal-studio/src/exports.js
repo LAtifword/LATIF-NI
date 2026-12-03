@@ -15,6 +15,8 @@ export function renderExperience(project, assets, { preview = false, standalone 
   replacements.PDF_LINK = preview || standalone ? '' :
     '<a class="pdf" href="Proposal.pdf" download>↓ &nbsp; Download PDF</a>';
   replacements.FORMAT_METADATA = standalone ? '<meta name="latif-format" content="lmf/1">' : '';
+  replacements.WEBGL_FALLBACK = standalone ? 'The proposal details are available below.' :
+    'Review the proposal details and floor plan in the PDF.';
   return assets.template.replace(/\[\[([A-Z_]+)\]\]/g, (_, name) => replacements[name] ?? '');
 }
 
