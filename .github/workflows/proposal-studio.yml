@@ -54,3 +54,53 @@ jobs:
             proposal-studio/android/app/build/outputs/apk/debug/app-debug.apk
             proposal-studio/android/app/build/outputs/apk/release/app-release-unsigned.apk
             proposal-studio/android/app/build/outputs/bundle/release/app-release.aab
+
+  android-smoke:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: latif-proposal-studio-builds
+          path: apk-artifacts
+      - name: Configure emulator acceleration
+        run: |
+          if [[ -c /dev/kvm ]]; then
+            sudo chmod a+rw /dev/kvm
+            echo "LATIF_EMULATOR_ACCEL=on" >> "$GITHUB_ENV"
+          else
+            echo "LATIF_EMULATOR_ACCEL=off" >> "$GITHUB_ENV"
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+      - name: Start emulator and test offline export
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/latif-avd
+        run: |
+          sdk_tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          mkdir -p "$ANDROID_AVD_HOME"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          "$sdk_tools/sdkmanager" 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
+          "$sdk_tools/avdmanager" create avd --force --name latif_ci \
+            --package 'system-images;android-35;google_apis;x86_64' --device 'pixel_2' <<< 'no'
+          "$ANDROID_HOME/emulator/emulator" -avd latif_ci -accel "$LATIF_EMULATOR_ACCEL" -no-window -no-boot-anim -no-audio \
+            -no-snapshot -no-metrics -gpu swiftshader_indirect > "$RUNNER_TEMP/latif-emulator.log" 2>&1 &
+          timeout 420 adb wait-for-device
+          for attempt in {1..65}; do
+            [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] && break
+            sleep 5
+          done
+          [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
+          apk="$(find apk-artifacts -name app-debug.apk -print -quit)"
+          adb install "$apk"
+          python3 proposal-studio/tests/android_smoke.py
+      - name: Collect emulator diagnostics
+        if: failure()
+        run: |
+          tail -80 "$RUNNER_TEMP/latif-emulator.log" || true
+          "$ANDROID_HOME/platform-tools/adb" logcat -d -t 200 || true

@@ -7,14 +7,8 @@ const editor = byId('editor');
 const file = byId('file');
 const draftKey = 'latif-proposal-studio-v1';
 let logo = '';
-let androidPort;
-
-window.addEventListener('message', event => {
-  if (event.data !== 'latif-native-download-v1' || event.ports.length !== 1 ||
-      (event.source !== null && event.source !== window)) return;
-  androidPort = event.ports[0];
-  androidPort.onmessage = response => announce(response.data);
-});
+const androidDownloads = window.LatifDownloads;
+if (androidDownloads) androidDownloads.onmessage = event => announce(event.data);
 
 function announce(message, error = false) {
   byId('status').textContent = message;
@@ -58,14 +52,14 @@ function remember() {
 async function download(data, name, type) {
   const blob = new Blob([data],{type});
   if (location.hostname === 'studio.latif.local') {
-    if (!androidPort) throw Error('Android storage is unavailable. Reopen the app and try again.');
+    if (!androidDownloads) throw Error('Update Android System WebView to enable native file saving.');
     const result = await new Promise((resolve,reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result.split(',')[1]);
       reader.onerror = () => reject(Error('Unable to prepare the file for Android storage.'));
       reader.readAsDataURL(blob);
     });
-    androidPort.postMessage(JSON.stringify({name,type,data:result}));
+    androidDownloads.postMessage(JSON.stringify({name,type,data:result}));
     return;
   }
   const url = URL.createObjectURL(blob);
