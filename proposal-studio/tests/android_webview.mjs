@@ -28,6 +28,7 @@ try {
       for (let attempt = 0; attempt < 40; attempt++) {
         const button = document.getElementById('export');
         if (button?.onclick && document.querySelector('#preview').srcdoc) {
+          if (!window.LatifDownloads) throw Error('The origin-checked Android download channel is missing.');
           button.click();
           return document.title;
         }

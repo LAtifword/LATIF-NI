@@ -11,13 +11,15 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebMessage;
-import android.webkit.WebMessagePort;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+
+import androidx.webkit.JavaScriptReplyProxy;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -53,7 +55,7 @@ public final class MainActivity extends Activity {
         + "base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
 
     private WebView view;
-    private WebMessagePort nativePort;
+    private JavaScriptReplyProxy exportReply;
     private ValueCallback<Uri[]> incomingFile;
     private boolean pendingSave;
 
@@ -82,6 +84,15 @@ public final class MainActivity extends Activity {
         settings.setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         view.setWebViewClient(new LocalSite());
         view.setWebChromeClient(new FilePicker());
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(view, "LatifDownloads", java.util.Set.of(ORIGIN.toString()),
+                (web, message, sourceOrigin, isMainFrame, reply) -> {
+                    if (isMainFrame && isLocal(sourceOrigin) && STUDIO.equals(web.getUrl())) {
+                        exportReply = reply;
+                        receiveExport(message.getData());
+                    }
+                });
+        }
         view.setDownloadListener((url, agent, disposition, mime, contentLength) -> {
             if (!SAMPLE_PDF.equals(url)) return;
             try (InputStream source = getAssets().open("Proposal.pdf")) {
@@ -133,21 +144,7 @@ public final class MainActivity extends Activity {
             }
         }
 
-        @Override
-        public void onPageFinished(WebView web, String url) {
-            closePort();
-            if (!STUDIO.equals(url)) return;
-            WebMessagePort[] channel = web.createWebMessageChannel();
-            nativePort = channel[0];
-            nativePort.setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
-                @Override
-                public void onMessage(WebMessagePort port, WebMessage message) {
-                    receiveExport(message.getData());
-                }
-            });
-            web.postWebMessage(new WebMessage("latif-native-download-v1",
-                new WebMessagePort[]{channel[1]}), ORIGIN);
-        }
+
     }
 
     private static boolean isLocal(Uri url) {
@@ -258,16 +255,8 @@ public final class MainActivity extends Activity {
 
     private void notifyUser(String message) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
-        if (nativePort != null) {
-            try { nativePort.postMessage(new WebMessage(message)); }
-            catch (IllegalStateException ignored) {}
-        }
-    }
-
-    private void closePort() {
-        if (nativePort != null) {
-            nativePort.close();
-            nativePort = null;
+        if (exportReply != null) {
+            exportReply.postMessage(message);
         }
     }
 
@@ -286,7 +275,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        closePort();
+        exportReply = null;
         view.destroy();
         super.onDestroy();
     }
