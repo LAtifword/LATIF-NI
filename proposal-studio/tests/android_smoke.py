@@ -1,5 +1,6 @@
 """Exercise the offline Android activity and its native client-kit export."""
 import io
+from pathlib import Path
 import re
 import subprocess
 import time
@@ -29,10 +30,16 @@ def wait_until(action, timeout=90):
     raise RuntimeError("Timed out waiting for " + action.__name__)
 
 
-def export_button():
-    return next((node for node in nodes()
-                 if "Export client kit" in (node.get("text"), node.get("content-desc"))), None)
-
+def request_export():
+    package = "com.latif.proposalstudio.debug"
+    pid = wait_until(lambda: adb("shell", "pidof", "-s", package).decode().strip())
+    socket = "localabstract:webview_devtools_remote_" + pid
+    port = adb("forward", "tcp:0", socket).decode().strip()
+    try:
+        subprocess.run(["node", str(Path(__file__).with_name("android_webview.mjs")), port],
+                       check=True, timeout=80)
+    finally:
+        adb("forward", "--remove", "tcp:" + port)
 
 def save_button():
     return next((node for node in nodes()
@@ -62,7 +69,7 @@ def main():
     adb("shell", "svc", "data", "disable")
     adb("shell", "am", "start", "-W", "-n",
         "com.latif.proposalstudio.debug/com.latif.proposalstudio.MainActivity")
-    tap(wait_until(export_button))
+    request_export()
     tap(wait_until(save_button))
     with zipfile.ZipFile(io.BytesIO(wait_until(saved_kit))) as archive:
         assert archive.testzip() is None
@@ -72,4 +79,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        for node in nodes():
+            if node.get("text") or node.get("content-desc"):
+                print(node.attrib)
+        print(adb("shell", "dumpsys", "window", "windows").decode().split("mCurrentFocus=")[-1].splitlines()[0])
+        raise

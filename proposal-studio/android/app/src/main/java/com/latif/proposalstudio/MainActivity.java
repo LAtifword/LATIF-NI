@@ -63,7 +63,9 @@ public final class MainActivity extends Activity {
     public void onCreate(Bundle state) {
         super.onCreate(state);
         pendingSave = state != null && state.getBoolean("pendingSave") && staging().exists();
-        WebView.setWebContentsDebuggingEnabled(false);
+        boolean debugBuild = (getApplicationInfo().flags &
+            android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        WebView.setWebContentsDebuggingEnabled(debugBuild);
         view = new WebView(this);
         view.setBackgroundColor(Color.rgb(23, 19, 26));
         view.setOnApplyWindowInsetsListener(this::applyInsets);
