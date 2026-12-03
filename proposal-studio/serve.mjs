@@ -7,6 +7,7 @@ const assets = {
   '/':['index.html','text/html; charset=utf-8'],
   '/index.html':['index.html','text/html; charset=utf-8'],
   '/studio.html':['studio.html','text/html; charset=utf-8'],
+  '/Afterlight.lmf.html':['Afterlight.lmf.html','text/html; charset=utf-8'],
   '/experience.html':['experience.html','text/html; charset=utf-8'],
   '/studio.js':['studio.js','text/javascript; charset=utf-8'],
   '/venue-preview.jpg':['venue-preview.jpg','image/jpeg'],

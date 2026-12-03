@@ -1,6 +1,6 @@
 # LATIF Proposal Studio
 
-LATIF Proposal Studio authors interactive event proposals using a portable **.venueproj** document. The dashboard configures the event copy, accent, uploaded logo, seating rows and chairs. Preview the orbitable 3D floor plan, four 360° viewpoints, and animated branding. Export the result as a client ZIP with a PDF and standalone HTML experience.
+LATIF Proposal Studio authors interactive event proposals using a portable **.venueproj** document. The dashboard configures the event copy, accent, uploaded logo, seating rows and chairs. Preview the orbitable 3D floor plan, four 360° viewpoints, and animated branding. Download the interactive proposal as one LMF HTML document or export a client ZIP with a PDF and HTML experience.
 
 ## Web and desktop
 
@@ -27,10 +27,12 @@ The interactive scene needs WebGL 2. PDF export uses standard PDF fonts and acce
 1. Choose **New project** or open a saved `.venueproj` file. Update the company, client, venue, copy, seating and accent. Add a PNG, JPEG or WebP logo if available. The studio converts the logo to an embedded PNG at up to 512 pixels per side.
 2. Choose **Update preview** and walk through the proposal. The 3D view supports dragging, zoom, arrow keys and reset. Branding includes a motion toggle and alternate lighting.
 3. Choose **Save .venueproj** for a portable source file. The current draft stays in the browser or Android app when local storage is available. Clearing that storage removes the draft.
-4. Choose **Export client kit**. Include the editable file only when required by the client handoff. Extract the resulting ZIP on a separate device before sending it.
+4. Choose **Download LMF** to save one `.lmf.html` file with the proposal, 3D model, four walkthrough viewpoints and animated branding. Open it in a WebGL 2 browser. It works offline without a server. If a phone shows a static file preview, open the file in a browser. The compiled sample is `dist/Afterlight.lmf.html`.
+5. Choose **Export client kit** for the PDF delivery workflow. Include the editable file only when required by the client handoff. Extract the resulting ZIP on a separate device before sending it.
 
 | Output | Opens with |
 | --- | --- |
+| Project-name.lmf.html | A WebGL 2 browser. One self-contained document. |
 | Proposal.pdf | Standard PDF readers. Some expose the included HTML through Attachments. |
 | Experience.html | A WebGL 2 browser. Works offline after extracting the ZIP. |
 | Editable.venueproj | The web dashboard or Android app. Included on request. |

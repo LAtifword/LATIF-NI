@@ -77,7 +77,7 @@ function run(button, callback) {
 }
 
 function refresh(project) {
-  byId('preview').srcdoc = renderExperience(project,assets,true);
+  byId('preview').srcdoc = renderExperience(project,assets,{preview:true});
 }
 
 function current() {
@@ -152,6 +152,14 @@ byId('save').onclick = () => run(byId('save'),async () => {
   await download(projectJSON(project),fileStem(project.title)+'.venueproj','application/json');
   announce('Editable project ready to save.');
 });
+byId('download-lmf').onclick = () => run(byId('download-lmf'),async () => {
+  const project = current();
+  if (!project) return;
+  const document = renderExperience(project,assets,{standalone:true});
+  await download(document,fileStem(project.title)+'.lmf.html','text/html');
+  announce('LMF document ready to save.');
+});
+
 byId('export').onclick = () => run(byId('export'),async () => {
   const project = current();
   if (!project) return;

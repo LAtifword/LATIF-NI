@@ -1,4 +1,5 @@
 const port = Number(process.argv[2]);
+const buttonId = process.argv[3] ?? 'export';
 const endpoint = `http://127.0.0.1:${port}/json/list`;
 const deadline = Date.now() + 65_000;
 let target;
@@ -26,7 +27,7 @@ try {
     awaitPromise:true,returnByValue:true,
     expression:`(async () => {
       for (let attempt = 0; attempt < 40; attempt++) {
-        const button = document.getElementById('export');
+        const button = document.getElementById(${JSON.stringify(buttonId)});
         if (button?.onclick && document.querySelector('#preview').srcdoc) {
           if (!window.LatifDownloads) throw Error('The origin-checked Android download channel is missing.');
           button.click();

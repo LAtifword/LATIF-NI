@@ -30,13 +30,13 @@ def wait_until(action, timeout=90):
     raise RuntimeError("Timed out waiting for " + action.__name__)
 
 
-def request_export():
+def request_export(button_id):
     package = "com.latif.proposalstudio.debug"
     pid = wait_until(lambda: adb("shell", "pidof", "-s", package).decode().strip())
     socket = "localabstract:webview_devtools_remote_" + pid
     port = adb("forward", "tcp:0", socket).decode().strip()
     try:
-        subprocess.run(["node", str(Path(__file__).with_name("android_webview.mjs")), port],
+        subprocess.run(["node", str(Path(__file__).with_name("android_webview.mjs")), port, button_id],
                        check=True, timeout=80)
     finally:
         adb("forward", "--remove", "tcp:" + port)
@@ -56,8 +56,8 @@ def tap(node):
     adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 
 
-def saved_kit():
-    result = adb("shell", "find", "/sdcard/Download", "-name", "Afterlight-Client-Kit*.zip")
+def saved_file(filename):
+    result = adb("shell", "find", "/sdcard/Download", "-name", filename)
     path = next(iter(result.decode().splitlines()), None)
     return adb("exec-out", "cat", path) if path else None
 
@@ -69,13 +69,19 @@ def main():
     adb("shell", "svc", "data", "disable")
     adb("shell", "am", "start", "-W", "-n",
         "com.latif.proposalstudio.debug/com.latif.proposalstudio.MainActivity")
-    request_export()
+    request_export("export")
     tap(wait_until(save_button))
-    with zipfile.ZipFile(io.BytesIO(wait_until(saved_kit))) as archive:
+    with zipfile.ZipFile(io.BytesIO(wait_until(lambda: saved_file("Afterlight-Client-Kit*.zip")))) as archive:
         assert archive.testzip() is None
         assert archive.read("Proposal.pdf").startswith(b"%PDF-")
         assert b"Meridian Hall" in archive.read("Experience.html")
-    print("Android opened offline, invoked the system picker and saved a readable client kit.")
+    request_export("download-lmf")
+    tap(wait_until(save_button))
+    lmf = wait_until(lambda: saved_file("Afterlight.lmf.html")).decode("utf-8")
+    assert 'name="latif-format" content="lmf/1"' in lmf
+    assert "Meridian Hall" in lmf
+    assert 'href="Proposal.pdf"' not in lmf
+    print("Android saved the client kit and standalone LMF while offline.")
 
 
 if __name__ == "__main__":
