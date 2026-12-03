@@ -1,5 +1,6 @@
 import { mkdir, copyFile, readFile, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
 import { renderExperience, renderPdf } from './src/exports.js';
 
 const read = path => readFile(new URL(path,import.meta.url),'utf8');
@@ -12,9 +13,9 @@ const assets = {
 const dest = new URL('./dist/',import.meta.url);
 await mkdir(dest,{recursive:true});
 await build({
-  absWorkingDir: new URL('.',import.meta.url).pathname,
+  absWorkingDir: fileURLToPath(new URL('.',import.meta.url)),
   entryPoints:['src/dashboard.js'], bundle:true, minify:true, format:'esm',
-  target:['es2022','chrome105','safari16'], outfile:new URL('studio.js',dest).pathname,
+  target:['es2022','chrome105','safari16'], outfile:fileURLToPath(new URL('studio.js',dest)),
   plugins:[{name:'venue-assets',setup(builder){
     builder.onResolve({filter:/^virtual:assets$/},()=>({path:'assets',namespace:'venue'}));
     builder.onLoad({filter:/.*/,namespace:'venue'},()=>({contents:JSON.stringify(assets),loader:'json'}));
