@@ -1,0 +1,15 @@
+{
+  "format": "venue-proposal",
+  "version": 1,
+  "title": "Afterlight",
+  "company": "Afterlight Studio",
+  "venue": "Meridian Hall",
+  "client": "Example client",
+  "summary": "An evening launch with a stage reveal, seated dinner and welcome lounge.",
+  "arrival": "An illuminated arch welcomes guests into the central aisle and lounge.",
+  "stage": "A branded stage anchors the room. Round tables face the central reveal.",
+  "branding": "A dimensional emblem and illuminated wordmark introduce the event identity.",
+  "accent": "#ff996c",
+  "rows": 3,
+  "experience_url": ""
+}

@@ -28,6 +28,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Proposal Studio toolchain
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build Proposal Studio
+        run: |
+          cp -R proposal-studio "$RUNNER_TEMP/proposal-studio"
+          cd "$RUNNER_TEMP/proposal-studio"
+          npm ci
+          npm run build
+          mkdir -p "$GITHUB_WORKSPACE/proposal"
+          cp -R dist/. "$GITHUB_WORKSPACE/proposal/"
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Build with Jekyll

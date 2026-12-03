@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+def releaseKey = System.getenv('LATIF_ANDROID_KEYSTORE')
+def requiredSigning = ['LATIF_ANDROID_KEYSTORE_PASSWORD', 'LATIF_ANDROID_KEY_ALIAS', 'LATIF_ANDROID_KEY_PASSWORD']
+
+android {
+    namespace 'com.latif.proposalstudio'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.latif.proposalstudio'
+        minSdk 30
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        release {
+            if (releaseKey) {
+                requiredSigning.each { String variable ->
+                    if (!System.getenv(variable)) throw new GradleException("Missing " + variable)
+                }
+                storeFile file(releaseKey)
+                storePassword System.getenv('LATIF_ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('LATIF_ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('LATIF_ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+        }
+        release {
+            if (releaseKey) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main.assets.srcDirs = [rootProject.file('../dist')]
+    }
+}
+
+tasks.named('preBuild') {
+    doFirst {
+        if (!rootProject.file('../dist/studio.js').isFile()) {
+            throw new GradleException('Run npm ci and npm run build from proposal-studio first.')
+        }
+    }
+}
