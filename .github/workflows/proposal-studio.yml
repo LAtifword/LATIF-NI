@@ -59,19 +59,22 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: latif-proposal-studio-builds
           path: apk-artifacts
-      - name: Enable hardware acceleration
+      - name: Configure emulator acceleration
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          test -r /dev/kvm && test -w /dev/kvm
+          if [[ -c /dev/kvm ]]; then
+            sudo chmod a+rw /dev/kvm
+            echo "LATIF_EMULATOR_ACCEL=on" >> "$GITHUB_ENV"
+          else
+            echo "LATIF_EMULATOR_ACCEL=off" >> "$GITHUB_ENV"
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
       - name: Start emulator and test offline export
         env:
           ANDROID_AVD_HOME: ${{ runner.temp }}/latif-avd
@@ -81,10 +84,14 @@ jobs:
           "$sdk_tools/sdkmanager" 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
           "$sdk_tools/avdmanager" create avd --force --name latif_ci \
             --package 'system-images;android-35;google_apis;x86_64' --device 'pixel_2' <<< 'no'
-          "$ANDROID_HOME/emulator/emulator" -avd latif_ci -no-window -no-boot-anim -no-audio \
+          "$ANDROID_HOME/emulator/emulator" -avd latif_ci -accel "$LATIF_EMULATOR_ACCEL" -no-window -no-boot-anim -no-audio \
             -no-snapshot -no-metrics -gpu swiftshader_indirect > "$RUNNER_TEMP/latif-emulator.log" 2>&1 &
-          timeout 210 adb wait-for-device
-          until [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; do sleep 5; done
+          timeout 420 adb wait-for-device
+          for attempt in {1..65}; do
+            [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] && break
+            sleep 5
+          done
+          [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
           apk="$(find apk-artifacts -name app-debug.apk -print -quit)"
           adb install "$apk"
           python3 proposal-studio/tests/android_smoke.py
