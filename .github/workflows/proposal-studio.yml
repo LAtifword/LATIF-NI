@@ -81,6 +81,7 @@ jobs:
         run: |
           sdk_tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           mkdir -p "$ANDROID_AVD_HOME"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           "$sdk_tools/sdkmanager" 'emulator' 'platform-tools' 'system-images;android-35;google_apis;x86_64'
           "$sdk_tools/avdmanager" create avd --force --name latif_ci \
             --package 'system-images;android-35;google_apis;x86_64' --device 'pixel_2' <<< 'no'
@@ -99,4 +100,4 @@ jobs:
         if: failure()
         run: |
           tail -80 "$RUNNER_TEMP/latif-emulator.log" || true
-          adb logcat -d -t 200 || true
+          "$ANDROID_HOME/platform-tools/adb" logcat -d -t 200 || true
