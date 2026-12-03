@@ -1,0 +1,51 @@
+name: LATIF Proposal Studio
+
+on:
+  push:
+    paths:
+      - 'proposal-studio/**'
+      - '.github/workflows/proposal-studio.yml'
+  pull_request:
+    paths:
+      - 'proposal-studio/**'
+      - '.github/workflows/proposal-studio.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: proposal-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: proposal-studio/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/wrapper-validation@v4
+      - run: npm ci
+      - run: npm test
+      - run: npm audit --audit-level=moderate
+      - run: npm run build
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: android/gradlew -p android --no-daemon :app:lintRelease :app:assembleDebug :app:assembleRelease :app:bundleRelease
+      - run: '"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/debug/app-debug.apk'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: latif-proposal-studio-builds
+          if-no-files-found: error
+          path: |
+            proposal-studio/dist/
+            proposal-studio/android/app/build/outputs/apk/debug/app-debug.apk
+            proposal-studio/android/app/build/outputs/apk/release/app-release-unsigned.apk
+            proposal-studio/android/app/build/outputs/bundle/release/app-release.aab

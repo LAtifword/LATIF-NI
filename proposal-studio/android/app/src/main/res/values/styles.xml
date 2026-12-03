@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">LATIF Proposal Studio</string>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">#17131a</item>
+        <item name="android:colorAccent">#ffab82</item>
+    </style>
+</resources>
