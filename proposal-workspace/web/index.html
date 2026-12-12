@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="latif-session" content="LATIF_SESSION_TOKEN"><title>LATIF Proposal Workspace</title>
+<style>
+:root{color-scheme:dark;font:15px/1.45 system-ui;color:#f0f2eb;background:#111918;--panel:#1c2826;--line:#3b4c46;--sub:#aabbb3;--gold:#f1cb87}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}.wrap{width:min(1540px,calc(100% - 52px));margin:auto}header{border-bottom:1px solid var(--line);background:#182321}.top{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:14px 0}.brand{display:flex;align-items:center;gap:10px;font-weight:700}.mark{color:var(--gold);font-size:22px}.actions,.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}button,input,textarea,select{font:inherit;color:inherit;background:#23312e;border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-width:0}button{cursor:pointer}button:hover:not(:disabled){border-color:var(--gold)}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.primary{background:var(--gold);color:#19211b;border-color:var(--gold);font-weight:750}h1{font:clamp(2.2rem,5vw,4.9rem)/1 Georgia,serif;letter-spacing:-.05em;margin:24px 0 5px;overflow-wrap:anywhere}h2{font-size:18px;margin:0 0 8px}h3{margin:0 0 7px;font-size:14px}p{margin:0 0 8px}.muted,.help{color:var(--sub)}.help{font-size:12px}.status{min-height:22px;margin:12px 0;white-space:pre-wrap;max-height:100px;overflow:auto}.status[data-error=true]{color:#ffad9d}.grid{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:14px}.card{border:1px solid var(--line);background:var(--panel);border-radius:9px;overflow:hidden}.pad{padding:14px}.viewport{height:clamp(310px,50vh,570px);background:radial-gradient(ellipse,#2c4541,#142120);position:relative;display:grid;place-items:center}.viewport canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none}.empty{max-width:370px;padding:15px;text-align:center;color:var(--sub)}label{display:grid;gap:4px;font-size:13px}.tools{display:grid;gap:10px}.tools input[type=file]{width:100%}.row{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:19px 0 12px}.tabs [aria-pressed=true]{background:#41514a;border-color:var(--gold)}.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.asset{border:1px solid var(--line);border-radius:6px;overflow:hidden;padding:8px}.asset img{display:block;aspect-ratio:16/9;width:100%;object-fit:cover;background:#111}.asset input{width:100%;margin:6px 0}.section{border:1px solid var(--line);border-radius:6px;padding:10px;margin-top:8px}.section textarea{width:100%;resize:vertical;min-height:110px}.section input{width:100%;margin-bottom:6px}.metadata{display:grid;gap:8px;grid-template-columns:1fr 1fr}.section button,.asset button{font-size:12px}.bottom{margin-bottom:28px}.checkline{display:flex;gap:7px;align-items:start}.checks{display:grid;max-height:170px;overflow:auto;gap:4px}
+@media(max-width:800px){.wrap{width:calc(100% - 26px)}.grid{grid-template-columns:1fr}.top{align-items:start;flex-wrap:wrap}.metadata{grid-template-columns:1fr}.viewport{height:330px}}
+</style></head><body>
+<header><div class="wrap top"><div class="brand"><span class="mark" aria-hidden="true">✦</span> LATIF Proposal Workspace</div><div class="actions"><button id="save">Save project</button><label>Import PowerPoint<input id="pptx" type="file" accept=".pptx"></label><button id="export" class="primary">Download presentation</button></div></div></header>
+<main class="wrap">
+<h1 id="heading">Proposal workspace</h1><p class="muted" id="subheading"></p>
+<p class="status" id="status" role="status"></p>
+<div class="grid">
+<article class="card">
+<div class="pad toolbar"><h2>Scene preview</h2><button id="orbit" disabled>Orbit</button><button id="walk" disabled>Walk</button><button id="frame" disabled>Frame scene</button><select id="jump" aria-label="Jump to viewpoint" disabled></select></div>
+<div class="viewport" id="viewport"><p class="empty">Import a Blender scene to inspect the model and create walkthrough viewpoints.</p></div>
+<div class="pad toolbar"><input id="view-name" aria-label="New viewpoint name" placeholder="Viewpoint name" maxlength="120"><button id="add-view" disabled>Save camera view</button><span class="help">Walk mode · Drag to look, W A S D to move, Q / E to change height.</span></div>
+</article>
+<aside class="card pad tools" aria-label="Blender tools">
+<h2>Blender pipeline</h2>
+<label>Blender executable<input id="blender" placeholder="Full path to blender.exe"></label>
+<label>Blender project<input type="file" id="blend" accept=".blend"></label>
+<button id="import">Import model and cameras</button>
+<p class="help">Use a trusted Blender file with its textures packed. The app uses its active scene.</p>
+<h3>Render cameras</h3><div class="checks" id="cameras"></div>
+<div class="row"><label>Width<select id="width"><option>640</option><option selected>1280</option><option>1920</option><option>2560</option></select></label><label>Samples<select id="samples"><option>4</option><option>8</option><option selected>16</option><option>32</option><option>64</option></select></label></div>
+<label class="checkline"><input type="checkbox" id="pano"> Render as 360° panoramas</label>
+<div class="toolbar"><button id="render">Render selected</button><button id="cancel" hidden>Cancel job</button></div>
+</aside>
+</div>
+<div class="tabs" role="group" aria-label="Proposal sections"><button data-tab="library" aria-pressed="true">Render library</button><button data-tab="writing" aria-pressed="false">Proposal writing</button></div>
+<section class="card pad bottom" id="library">
+<div class="toolbar"><h2>Render library</h2><span class="muted" id="image-count"></span><label>Add rendered images<input id="images" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><label class="checkline"><input type="checkbox" id="image-pano"> Import as 360° panoramas</label><button id="clear-library">Clear library</button></div>
+<p class="help">Edit captions and order here. PowerPoint import brings in embedded images and editable slide text.</p><div id="items" class="items"></div>
+</section>
+<section class="card pad bottom" id="writing" hidden>
+<h2>Proposal writing</h2><div class="metadata"><label>Proposal title<input id="title" maxlength="140"></label><label>Client and project summary<input id="subtitle" maxlength="400"></label></div>
+<div id="sections"></div><button id="add-section">Add technical section</button>
+</section>
+</main><script type="module" src="./editor.js"></script></body></html>
