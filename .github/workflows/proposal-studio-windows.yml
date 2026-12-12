@@ -1,0 +1,51 @@
+name: LATIF Proposal Studio Windows
+
+on:
+  push:
+    paths:
+      - 'proposal-studio/**'
+      - '.github/workflows/proposal-studio-windows.yml'
+  pull_request:
+    paths:
+      - 'proposal-studio/**'
+      - '.github/workflows/proposal-studio-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: proposal-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: proposal-studio/package-lock.json
+      - name: Locate NSIS
+        shell: pwsh
+        run: |
+          $makensis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
+          if (!(Test-Path $makensis)) {
+            choco install nsis --version=3.11 -y
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if (!(Test-Path $makensis)) { throw 'NSIS compiler is unavailable.' }
+          "MAKENSIS=$makensis" >> $env:GITHUB_ENV
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:windows
+      - name: Verify per-user install, offline dashboard, and uninstall
+        shell: pwsh
+        run: ./windows/smoke.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: latif-proposal-studio-windows
+          path: proposal-studio/windows/build/*-Windows-Setup.exe
+          if-no-files-found: error
