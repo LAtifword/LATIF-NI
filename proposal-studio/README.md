@@ -61,3 +61,9 @@ For the release build, set `LATIF_ANDROID_KEYSTORE`, `LATIF_ANDROID_KEYSTORE_PAS
 - Landing page and dashboard structure in `web/`. Android package in `android/`.
 - [Format specification](docs/PROJECT-FORMAT.md), [security guide](docs/SECURITY.md), and [commercial guide](docs/COMMERCIAL.md).
 - GitHub Actions builds the site and Android artifacts, checks the wrapper and APK signature, and runs the project tests, npm audit and Android lint.
+
+## Windows installer
+
+Install Node.js 22 or later and NSIS 3.11 on the build machine. Run `npm ci` and `npm run build:windows` from this directory. Set `MAKENSIS` to the compiler’s full path when it is outside PATH. The setup executable is generated in `windows/build/`.
+
+Setup installs for the current Windows user and adds Start menu shortcuts for the offline studio, the Afterlight interactive LMF, and its PDF. Open the studio shortcut with a WebGL 2 browser such as Microsoft Edge. The setup build is unsigned and the installed studio runs locally in the default browser. The PDF contains an HTML attachment. Open the LMF shortcut to use the walkthrough, 3D controls, and animated branding. Remove the installation through Windows Settings under **Apps → Installed apps**.

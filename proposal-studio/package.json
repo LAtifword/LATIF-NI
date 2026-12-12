@@ -9,7 +9,8 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test",
-    "start": "node serve.mjs"
+    "start": "node serve.mjs",
+    "build:windows": "npm run build && node windows/build.mjs"
   },
   "dependencies": {
     "fflate": "0.8.3",
