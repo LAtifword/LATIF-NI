@@ -1,4 +1,5 @@
 export const limit = 160;
+export const mobileMediaLimit = 140 * 1024 * 1024;
 export const integer = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
 export const text = (x, max) => typeof x === 'string' && x.length <= max;
 export function validPose(pose) {
