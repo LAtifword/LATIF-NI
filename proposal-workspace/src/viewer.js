@@ -9,8 +9,11 @@ export function viewer(host) {
   render.toneMapping=T.ACESFilmicToneMapping;
   const canvas=render.domElement;
   canvas.tabIndex=0;
-  canvas.setAttribute('aria-label','3D model. In Walk mode, drag to look and use W A S D to move.');
-  host.replaceChildren(canvas);
+  canvas.setAttribute('aria-label','3D scene. In Walk mode, drag to look. Move with the direction buttons or W A S D.');
+  const directions=document.createElement('div');
+  directions.className='walk-controls';directions.hidden=true;
+  directions.setAttribute('aria-label','Walk controls');
+  host.replaceChildren(canvas,directions);
   const scene=new T.Scene();
   scene.background=new T.Color('#172326');
   scene.add(new T.HemisphereLight(0xe6f4ff,0x524739,2));
@@ -18,8 +21,10 @@ export function viewer(host) {
   key.position.set(4,8,6);scene.add(key);
   const camera=new T.PerspectiveCamera(60,1,.025,10000);
   const controls=new OrbitControls(camera,canvas);
-  let model, panorama, mode='orbit', radius=5, drag, loadGeneration=0, panoGeneration=0;
+  let model, panorama, savedCamera, mode='orbit', radius=5, drag, loadGeneration=0, panoGeneration=0;
   const keys=new Set();
+  const pointers=new Map();
+  const forward=new T.Vector3(), right=new T.Vector3();
   const euler=new T.Euler(0,0,0,'YXZ');
   function resize() {
     const w=host.clientWidth,h=host.clientHeight;
@@ -35,8 +40,16 @@ export function viewer(host) {
         scene.remove(panorama);panorama.geometry.dispose();
         panorama.material.map?.dispose();panorama.material.dispose();panorama=null;
       }
+      if(savedCamera){
+        camera.position.copy(savedCamera.position);
+        camera.quaternion.copy(savedCamera.quaternion);
+        controls.target.copy(savedCamera.target);
+        camera.near=savedCamera.near;camera.far=savedCamera.far;camera.updateProjectionMatrix();
+        savedCamera=null;
+      }
     }
-    mode=value;controls.enabled=value==='orbit';keys.clear();
+    mode=value;controls.enabled=value==='orbit';keys.clear();pointers.clear();drag=null;
+    directions.hidden=value!=='walk';
     if(model)model.visible=value!=='panorama';
     canvas.dataset.mode=value;
     if(value==='orbit')controls.update();
@@ -77,10 +90,20 @@ export function viewer(host) {
     model=gltf.scene;scene.add(model);frame();
     canvas.dataset.loaded='true';
   }
+  function clear() {
+    ++loadGeneration;
+    setMode('orbit');
+    if(model){scene.remove(model);disposeModel(model);model=null;}
+    delete canvas.dataset.loaded;
+  }
   async function showPanorama(url) {
     const id=++panoGeneration;
     const texture=await new T.TextureLoader().loadAsync(url);
     if(id!==panoGeneration){texture.dispose();return;}
+    if(!savedCamera){
+      savedCamera={position:camera.position.clone(),quaternion:camera.quaternion.clone(),
+        target:controls.target.clone(),near:camera.near,far:camera.far};
+    }
     setMode('panorama');
     if(panorama){scene.remove(panorama);panorama.geometry.dispose();panorama.material.map.dispose();panorama.material.dispose();}
     texture.colorSpace=T.SRGBColorSpace;
@@ -112,20 +135,39 @@ export function viewer(host) {
   });
   canvas.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
   canvas.addEventListener('blur',()=>keys.clear());
+  function move(key,step){
+    camera.getWorldDirection(forward);forward.y=0;forward.normalize();
+    right.crossVectors(forward,camera.up);
+    if(key==='w'||key==='s')camera.position.addScaledVector(forward,key==='w'?step:-step);
+    if(key==='d'||key==='a')camera.position.addScaledVector(right,key==='d'?step:-step);
+    if(key==='e'||key==='q')camera.position.y+=key==='e'?step:-step;
+  }
+  for(const [key,icon,label] of [
+    ['a','←','Move left'],['w','↑','Move forward'],['s','↓','Move backward'],
+    ['d','→','Move right'],['e','+','Move up'],['q','−','Move down'],
+  ]){
+    const button=document.createElement('button');
+    button.type='button';button.textContent=icon;button.setAttribute('aria-label',label);
+    button.onpointerdown=event=>{
+      if(event.button!==0)return;
+      button.setPointerCapture(event.pointerId);
+      pointers.set(event.pointerId,key);
+      move(key,Math.max(1,radius*.22)*.12);
+    };
+    button.onlostpointercapture=event=>pointers.delete(event.pointerId);
+    button.onclick=event=>{if(event.detail===0)move(key,Math.max(1,radius*.22)*.25);};
+    directions.append(button);
+  }
   let time=0;
   render.setAnimationLoop(now=>{
     const dt=Math.min(.05,(now-time)/1000);time=now;
-    if(mode==='walk'&&keys.size){
-      const forward=camera.getWorldDirection(new T.Vector3());forward.y=0;forward.normalize();
-      const right=forward.clone().cross(camera.up);
+    if(mode==='walk'&&(keys.size||pointers.size)){
       const step=dt*Math.max(1,radius*.22);
-      camera.position.addScaledVector(forward,step*(Number(keys.has('w'))-Number(keys.has('s'))));
-      camera.position.addScaledVector(right,step*(Number(keys.has('d'))-Number(keys.has('a'))));
-      camera.position.y+=step*(Number(keys.has('e'))-Number(keys.has('q')));
+      for(const key of new Set([...keys,...pointers.values()]))move(key,step);
     }
     render.render(scene,camera);
   });
-  return {load,frame,go,setMode,showPanorama,pose(){
+  return {load,clear,frame,go,setMode,showPanorama,pose(){
     if(mode==='panorama')throw Error('Select the model before saving a viewpoint.');
     return {position:camera.position.toArray(),
       target:camera.position.clone().addScaledVector(camera.getWorldDirection(new T.Vector3()),5).toArray()};
