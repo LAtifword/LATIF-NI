@@ -16,3 +16,14 @@ Install Node.js 22+ and Blender 4.3+. Run npm ci, npm test, npm run build and np
 ## Windows
 
 The portable distribution includes Node and opens the local editor with Start-LATIF.cmd. Install Blender separately. The app looks for standard Blender Foundation installations. If necessary, enter your full blender.exe path. Close the command window to stop the local server. Back up the data directory named LATIF Proposal Workspace in your local application data folder if needed. An optional confidential seed is bundled privately and never committed to Git.
+
+## Android
+
+The APK supports Android 11 and later with an up-to-date Android System WebView. It runs locally, uses Android's file picker for imports and downloads, and saves one active project on the device. Save a copy as an LMF to move the project to another installation. The app has its own package ID and can coexist with the original LATIF Proposal Studio.
+
+- Choose **Open LMF proposal** to restore a Studio 2 `.lmf.html` with its venue, viewpoints, images and technical sections. The imported HTML is read as proposal data.
+- To start a fresh proposal, use **Import venue GLB**. Export a self-contained GLB from Blender or use **Download GLB** in desktop Studio. Use desktop Blender or Studio for `.blend` processing and rendering. Import 2:1 equirectangular panoramas with **Import as 360° panoramas** selected.
+- Use **Walk** and hold the direction buttons to move on a touchscreen. Drag the scene to look around. **Download presentation** opens Android's Save As picker to save the offline client file.
+- Android accepts PowerPoint files up to 64 MB, GLB models up to 120 MB, images up to 24 MB each, and up to 140 MB of media in each exported proposal. Orbit and 360° viewing require WebGL 2 support.
+
+To build from this directory, install JDK 17 and Android SDK Platform 35 with Build Tools 35.0.0. Run `npm ci`, `npm test`, `npm run build` and `../proposal-studio/android/gradlew -p android :app:assembleDebug`. For a release APK, use `:app:assembleRelease` with `LATIF_ANDROID_KEYSTORE`, `LATIF_ANDROID_KEYSTORE_PASSWORD`, `LATIF_ANDROID_KEY_ALIAS`, and `LATIF_ANDROID_KEY_PASSWORD` supplied outside the repository. Keep the release key consistent across updates.

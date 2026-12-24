@@ -1,5 +1,9 @@
 import { viewer } from './viewer.js';
 import { readPowerPoint } from './powerpoint.js';
+import { androidRequest } from './android-api.js';
+import { android, saveAndroidFile } from './android-files.js';
+import { readLmf } from './lmf-import.js';
+import { mobileMediaLimit } from './project.mjs';
 
 const $=id=>document.getElementById(id);
 const key=document.querySelector('meta[name=latif-session]').content;
@@ -16,7 +20,8 @@ function status(message,error=false){
   $('status').dataset.error=error;
 }
 async function request(url,options={}){
-  const response=await fetch(url,{...options,headers:{...headers,...options.headers}});
+  const transport=android?androidRequest:fetch;
+  const response=await transport(url,{...options,headers:{...headers,...options.headers}});
   if(!response.ok){const data=await response.json().catch(()=>null);throw Error(data?.error||'Studio request failed.');}
   return response;
 }
@@ -33,8 +38,9 @@ function readData(blob) {
 function syncButtons(){
   for(const id of ['save','export','import','render','add-section','clear-library']) $(id).disabled=locked;
   $('render').disabled=locked||!project?.model||!project.views.length;
+  $('export-model').disabled=locked||!project?.model;
   $('add-view').disabled=locked||!loadedModel;
-  for(const id of ['title','subtitle','images','blend','blender','pptx']) $(id).disabled=locked;
+  for(const id of ['title','subtitle','images','blend','blender','pptx','glb','lmf']) $(id).disabled=locked;
   for(const container of [$('sections'),$('items')]) {
     container.inert=locked;
   }
@@ -116,7 +122,9 @@ function cameras(){
     jump.add(new Option(view.name,String(index)));
     const label=element('label');label.className='checkline';
     const check=element('input');check.type='checkbox';check.value=index;check.checked=true;
-    label.append(check,element('span',view.name+(view.source==='custom'?' · Studio':'')));
+    const name=element('span',view.name+(view.source==='custom'?' · Studio':''));
+    if(android)label.append(name);
+    else label.append(check,name);
     if(view.source==='custom')label.append(button('Remove',()=>{project.views.splice(index,1);cameras();syncButtons();}));
     return label;
   }));
@@ -128,6 +136,12 @@ async function state(){
   $('blender').value=data.blender;
   $('title').value=project.title;$('subtitle').value=project.subtitle;
   heading();writing();library();cameras();
+  if(!project.model&&loadedModel){
+    engine.clear();
+    loadedModel=null;
+    for(const id of ['orbit','walk','frame']) $(id).disabled=true;
+    cameras();
+  }
   if(project.model&&project.model!==loadedModel) {
     try {
       const response=await request(path({id:project.model,ext:'glb'}));
@@ -142,6 +156,12 @@ async function state(){
 }
 function heading(){
   $('heading').textContent=project.title||'Proposal workspace';$('subheading').textContent=project.subtitle;
+}
+function download(blob,name){
+  const url=URL.createObjectURL(blob);
+  const link=element('a');
+  link.href=url;link.download=name;link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 async function save(){
   const data=await post('/api/save',{
@@ -169,6 +189,31 @@ async function waitJob(){
 $('title').oninput=()=>{project.title=$('title').value;heading();};
 $('subtitle').oninput=()=>{project.subtitle=$('subtitle').value;heading();};
 $('save').onclick=()=>perform(save,'Project saved locally.');
+$('export-model').onclick=()=>perform(async()=>{
+  const blob=await (await request(path({id:project.model,ext:'glb'}))).blob();
+  download(blob,'LATIF-venue.glb');
+},'Venue GLB downloaded.');
+$('glb').onchange=()=>perform(async()=>{
+  const file=$('glb').files[0];
+  $('glb').value='';
+  if(!file)return;
+  if(!file.name.toLowerCase().endsWith('.glb'))throw Error('Choose a self-contained .glb model.');
+  if(loadedModel&&!confirm('Replace the current venue model and its saved viewpoints?'))return;
+  await save();
+  status('Importing the venue model…');
+  await request('/api/model',{method:'POST',body:file});
+  await state();
+});
+$('lmf').onchange=()=>perform(async()=>{
+  const file=$('lmf').files[0];
+  $('lmf').value='';
+  if(!file||!confirm('Replace the current local proposal with this LMF file?'))return;
+  status('Reading proposal media…');
+  await request('/api/lmf',{method:'POST',body:await readLmf(file)});
+  for(const pending of pictures.values())void pending.then(URL.revokeObjectURL).catch(()=>{});
+  pictures.clear();
+  await state();
+});
 $('import').onclick=()=>perform(async()=>{
   const file=$('blend').files[0];
   if(!file||!file.name.toLowerCase().endsWith('.blend'))throw Error('Choose a Blender .blend file.');
@@ -208,7 +253,8 @@ $('pptx').onchange=()=>perform(async()=>{
   const file=$('pptx').files[0];
   $('pptx').value='';
   if(!file)return;
-  if(file.size>150*1024*1024)throw Error('PowerPoint imports are limited to 150 MB.');
+  const pptLimit=android?64:150;
+  if(file.size>pptLimit*1024*1024)throw Error('PowerPoint imports are limited to '+pptLimit+' MB.');
   status('Reading PowerPoint…');
   const imported=readPowerPoint(await file.arrayBuffer());
   if(imported.images.length+project.images.length>160)throw Error('Free space in the 160-image library before importing this deck.');
@@ -257,17 +303,22 @@ $('export').onclick=()=>perform(async()=>{
     status('Packing '+(snapshot.images.length+1)+' asset…');
     const blob=await (await request(path(asset))).blob();
     size+=blob.size;
-    if(size>300*1024*1024)throw Error('The offline presentation exceeds 300 MB of embedded media.');
+    if(size>(android?mobileMediaLimit:300*1024*1024))throw Error('The offline presentation exceeds '+(android?140:300)+' MB of embedded media.');
     const data=await readData(blob);
     if(asset.ext==='glb')snapshot.model=data;
     else snapshot.images.push({title:asset.title,kind:asset.kind,data});
   }
   const html=template.replace('LATIF_PRESENTATION_DATA',()=>JSON.stringify(snapshot).replace(/</g,'\\u003c'));
-  const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
-  const link=element('a');
-  link.href=url;link.download=(project.title.replace(/[^A-Za-z0-9-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'Proposal')+'.lmf.html';
-  link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  const blob=new Blob([html],{type:'text/html'});
+  const name=(project.title.replace(/[^A-Za-z0-9-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'Proposal')+'.lmf.html';
+  if(android)await saveAndroidFile(name,blob);
+  else download(blob,name);
 },'Offline proposal downloaded.');
+if(android){
+  for(const node of document.querySelectorAll('[data-android]'))node.hidden=false;
+  for(const node of document.querySelectorAll('[data-desktop]'))node.hidden=true;
+  $('empty-scene').textContent='Import a GLB venue model and save viewpoints for the walkthrough.';
+}
 (async()=>{
   try{
     const current=await state();
